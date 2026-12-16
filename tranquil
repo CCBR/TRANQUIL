@@ -112,7 +112,7 @@ function err() {
 # usage and exits with non-zero exit code.
 # @Input:
 #     @param1: Message to print before printing the usage and exiting
-# @Ouput:
+# @Output:
 #     @param2: echo the error message with the usage to the screen
 
 cat << EOF
@@ -280,7 +280,7 @@ function set_singularity_binds(){
 # this functions tries find what folders to bind
 # "Biowulf specific"
 # assumes that config.yaml and samples.tsv in the WORKDIR are essential
-# files with the most uptodate information
+# files with the most up-to-date information
 # required dos2unix in path
   _exe_in_path dos2unix
   echo "$PIPELINE_HOME" > ${WORKDIR}/tmp1
