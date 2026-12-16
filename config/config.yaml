@@ -9,7 +9,7 @@ scriptsdir: "WORKSCRIPTSDIR"
 #
 # tab delimited samples file ... should have the following 3 columns
 # sampleName	replicateNumber	path_to_R1_fastq
-# samples need to have atleast 2 replicates
+# samples need to have at least 2 replicates
 #
 samplemanifest: "WORKDIR/samples.tsv"
 contrasts: "WORKDIR/contrasts.tsv"

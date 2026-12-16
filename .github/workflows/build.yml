@@ -1,0 +1,89 @@
+name: build
+
+on:
+  push:
+    branches:
+      - master
+      - main
+      - develop
+  pull_request:
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dryrun-lint:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11"]
+        snakemake-version: ["7.32.4"]
+    env:
+      WORKDIR: ${{ github.workspace }}/output
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: build
+          cache-environment: true
+          condarc: |
+            channels:
+              - conda-forge
+              - bioconda
+          create-args: >-
+            python=${{ matrix.python-version }}
+            snakemake=${{ matrix.snakemake-version }}
+            pandas
+            pyyaml
+      - name: check CLI basics
+        run: |
+          bash -n ./tranquil
+          cat VERSION
+      # The tranquil wrapper only runs on Biowulf/FRCE, so mirror its `init` runmode here
+      - name: Initialize workdir
+        run: |
+          mkdir -p "$WORKDIR"/{logs,stats}
+          cp -a resources "$WORKDIR/resources"
+          cp -a workflow/scripts "$WORKDIR/scripts"
+          sed -e "s|PIPELINE_HOME|${GITHUB_WORKSPACE}|g" \
+              -e "s|WORKDIR|${WORKDIR}|g" \
+              -e "s|WORKRESOURCESDIR|${WORKDIR}/resources|g" \
+              -e "s|WORKSCRIPTSDIR|${WORKDIR}/scripts|g" \
+              config/config.yaml > "$WORKDIR/config.yaml"
+          sed -e "s|PIPELINE_HOME|${GITHUB_WORKSPACE}|g" \
+              config/samples.tsv > "$WORKDIR/samples.tsv"
+          cp config/contrasts.tsv "$WORKDIR/contrasts.tsv"
+      - name: Dry-run
+        run: |
+          snakemake --dry-run \
+            -s workflow/Snakefile \
+            --directory "$WORKDIR" \
+            --configfile "$WORKDIR/config.yaml" \
+            --cores 1 \
+            --printshellcmds
+        shell: micromamba-shell {0}
+      - name: Lint
+        continue-on-error: true
+        run: |
+          snakemake --lint \
+            -s workflow/Snakefile \
+            --directory "$WORKDIR" \
+            --configfile "$WORKDIR/config.yaml" || \
+          echo 'There may have been a few warnings or errors. Please read through the log to determine if its harmless.'
+        shell: micromamba-shell {0}
+
+  build-status: # https://github.com/orgs/community/discussions/4324#discussioncomment-3477871
+    runs-on: ubuntu-latest
+    needs: [dryrun-lint]
+    if: always()
+    steps:
+      - name: Successful build
+        if: ${{ !(contains(needs.*.result, 'failure')) }}
+        run: exit 0
+      - name: Failing build
+        if: ${{ contains(needs.*.result, 'failure') }}
+        run: exit 1
