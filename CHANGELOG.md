@@ -1,5 +1,7 @@
 ## TRANQUIL development version
 
+- Recognize Biowulf and FRCE from Slurm cluster information and report a clear error on unsupported hosts. (#32, @kelly-sovacool)
+
 ## TRANQUIL 0.3.0
 
 - Run fastq validator before cutadapt to ensure the input fastq files are valid. (#13, @kelly-sovacool)
