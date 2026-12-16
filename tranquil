@@ -18,9 +18,10 @@ PYTHON_VERSION="python/3.7"
 SNAKEMAKE_VERSION="snakemake/5.24.1"
 
 # are you on biowulf or frce?
-if [ "$HOSTNAME" == "biowulf.nih.gov" ]; then
+CLUSTERNAME=$(scontrol show config 2>/dev/null | awk '/^ClusterName/ {print $3}' || true)
+if [ "$CLUSTERNAME" == "biowulf" ] || [ "$HOSTNAME" == "biowulf.nih.gov" ]; then
   HOST="BIOWULF"
-elif [ "$HOSTNAME" == "fsitgl-head01p.ncifcrf.gov" ];then
+elif [ "$CLUSTERNAME" == "fnlcr" ] || [ "$HOSTNAME" == "fsitgl-head01p.ncifcrf.gov" ];then
   HOST="FRCE"
 fi
 # set extra singularity bindings
@@ -29,7 +30,8 @@ if [ "$HOST" == "BIOWULF" ];then
 elif [ "$HOST" == "FRCE" ];then
   EXTRA_SINGULARITY_BINDS="/scratch/cluster_scratch/${USER},/mnt/projects/CCBR-Pipelines"
 else
-  err Can only run on BIOWULF or FRCE
+  echo "ERROR: Can only run on BIOWULF or FRCE" >&2
+  exit 1
 fi
 SCRIPTNAME="$0"
 SCRIPTDIRNAME=$(readlink -f $(dirname $0))
